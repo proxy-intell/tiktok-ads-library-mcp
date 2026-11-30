@@ -3,6 +3,7 @@ import asyncio
 import base64
 import json
 import os
+import re
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,6 +24,7 @@ media_cache_service.image_cache.cache_image = lambda **kw: None
 scrapecreators_service.time.sleep = lambda s: None
 
 import mcp_server
+from src.playbooks import PLAYBOOKS
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 AD = {"id": "1", "name": "UGC cut", "type": "VIDEO", "first_shown_date": 1700000000, "last_shown_date": 1700500000,
@@ -48,12 +50,17 @@ calls = []
 def fake_get(url, headers=None, params=None, timeout=None):
     calls.append((url, dict(params or {})))
     if "ad-library/search" in url:
-        query = params["query"]
+        query = params["advertiser_name"]
         if query == "Flaky":
             first = sum(p.get("query") == "Flaky" for _, p in calls) == 1
             return Resp(502) if first else Resp(200, {"success": True, "advertiser_name": "Flaky", "ads": [AD], "cursor": None, "has_more": False})
         if query == "Broken":
             return Resp(400, {"error": "bad"})
+        if query == "Missing":
+            return Resp(200, {"success": True, "ads": [], "cursor": None, "has_more": False})
+        if query in ("Found", "Big"):
+            ads = [dict(AD, id=str(i)) for i in range(3)] if query == "Big" else [AD]
+            return Resp(200, {"success": True, "advertiser_name": query, "ads": ads, "cursor": "c2", "has_more": query == "Big"})
         if query == "Paged":
             if params.get("cursor"):
                 return Resp(503)
@@ -68,7 +75,19 @@ async def main():
     async with connect(mcp_server.mcp._mcp_server) as c:
         tools = {t.name for t in (await c.list_tools()).tools}
         assert {"search_tiktok_ads", "get_playbook"} <= tools, tools
-        assert {p.name for p in (await c.list_prompts()).prompts} == {"script_writing", "competitor_teardown", "competitor_watch"}
+        assert {p.name for p in (await c.list_prompts()).prompts} == set(PLAYBOOKS)
+        # Descriptions state what a tool returns; they don't order the model around.
+        listed = (await c.list_tools()).tools
+        for t in listed:
+            assert not re.search(r"\bMUST\b|\bREQUIRED\b|\bALWAYS\b|BEFORE starting|follow it", t.description), t.name
+        assert not re.search(r"\bAlways\b|get_playbook first|follow it", mcp_server.INSTRUCTIONS)
+        # Every call a playbook writes as name(param=...) uses a real tool and parameter.
+        params = {t.name: set(t.inputSchema["properties"]) for t in listed}
+        for job, text in PLAYBOOKS.items():
+            for tool, args in re.findall(r"(\w+)\(([^()]*=[^()]*)\)", text):
+                assert tool in params, (job, tool)
+                for arg in re.findall(r"(\w+)=", args):
+                    assert arg in params[tool], (job, tool, arg)
 
         r = await c.call_tool("get_playbook", {"job": "Script writing"})
         assert r.content[0].text.startswith("PLAYBOOK: script_writing")
@@ -79,6 +98,22 @@ async def main():
         r = json.loads((await c.call_tool("search_tiktok_ads", {"query": "Flaky"})).content[0].text)
         assert r["success"] and r["ads"][0]["ad_id"] == "1", r
         assert "baseline saved" in r["changes"]["note"]
+
+        # Name variants are tried in order and stop at the first with ads; a JSON-string list works too.
+        calls.clear()
+        r = json.loads((await c.call_tool("search_tiktok_ads", {"advertiser_name": ["Missing", "Found", "Never"]})).content[0].text)
+        assert r["matched_name"] == "Found" and r["tried"] == ["Missing", "Found"] and r["ads"][0]["ad_id"] == "1", r
+        assert [p["advertiser_name"] for _, p in calls] == ["Missing", "Found"], calls
+        r = json.loads((await c.call_tool("search_tiktok_ads", {"advertiser_name": '["Missing", "Found"]'})).content[0].text)
+        assert r["matched_name"] == "Found", r
+        r = json.loads((await c.call_tool("search_tiktok_ads", {"brand_name": "Missing"})).content[0].text)
+        assert r["success"] and r["ads"] == [] and r["tried"] == ["Missing"] and "'Missing'" in r["message"], r
+        r = json.loads((await c.call_tool("search_tiktok_ads", {"advertiser_name": ["A", "B"], "cursor": "x"})).content[0].text)
+        assert not r["success"] and "one advertiser" in r["message"], r
+
+        # A page trimmed to the limit drops the cursor that pointed past the trimmed ads.
+        r = json.loads((await c.call_tool("search_tiktok_ads", {"advertiser_name": "Big", "limit": 2})).content[0].text)
+        assert len(r["ads"]) == 2 and r["has_more"] and r["cursor"] is None, r
 
         # A continuation page is not diffed.
         r = json.loads((await c.call_tool("search_tiktok_ads", {"query": "Flaky", "cursor": "x"})).content[0].text)

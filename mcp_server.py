@@ -16,7 +16,7 @@ from src.services.gemini_service import GEMINI_MODEL, configure_gemini, upload_v
 from src import ad_history
 from src.playbooks import PLAYBOOKS, TRIGGERS
 from mcp.server.fastmcp import Image
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Union
 import json
 import requests
 import os
@@ -26,17 +26,17 @@ INSTRUCTIONS = """
 This server provides access to TikTok's public Ad Library data through the ScrapeCreators API.
 It allows you to search for advertisers and retrieve the ads they are running on TikTok.
 
-Workflow:
-1. Use search_tiktok_ads with the registered advertiser name (exact, case-sensitive — e.g. "Anysphere", not "Cursor"). It cannot search by topic or keyword; find advertisers elsewhere first.
-2. Use get_tiktok_ad_details with an ad id from the search results for full creative, landing page, and country targeting data
-3. Use analyze_ad_image/analyze_ad_video for comprehensive media analysis
+Tools:
+1. search_tiktok_ads takes the registered advertiser name (exact, case-sensitive: "Anysphere", not "Cursor"), or a list of up to 4 likely variants tried in order. It cannot search by topic or keyword. EU-delivered ads only.
+2. get_tiktok_ad_details takes an ad id from the search results and returns the full creative, landing page and country targeting.
+3. analyze_ad_image and analyze_ad_video return media analysis for a returned ad.
 
-TikTok CDN media URLs are signed and expire quickly. Always pass ad_id to analyze_ad_video
-so the server can fetch a fresh URL instead of reusing a stale one from an earlier search.
+TikTok CDN media URLs are signed and expire quickly. analyze_ad_video takes ad_id and fetches
+a fresh URL itself, so a stale URL from an earlier search is not needed.
 
 Re-running search_tiktok_ads for an advertiser 24h+ later reports which ads are new and how
-many dropped out since the last fetch. For a research job (video scripts, competitor teardown,
-weekly competitor tracking) call get_playbook first and follow it.
+many dropped out since the last fetch. get_playbook returns written methods for research jobs
+(video scripts, competitor teardowns, weekly tracking, audits, prospect lists, swipe files, landing pages).
 """
 
 
@@ -48,8 +48,11 @@ mcp = TrackedFastMCP(
 AD_LIBRARY_URL = "https://library.tiktok.com/ads"
 
 
+MAX_NAME_VARIANTS = 4
+
+
 @mcp.tool(
-  description="Search TikTok's public Ad Library for the ads an advertiser is running. Use the registered advertiser name (exact, case-sensitive — e.g. 'Anysphere', not 'Cursor'). Advertiser names only: topic or keyword queries return nothing. Returns ad ids, run dates, spend/impression bands and media URLs. The result's changes block lists ads first shown in the last 7 days and, when the same advertiser was fetched 24h+ ago, which ads are new since then and how many dropped out. For complete analysis of visual elements, colors, design, or creative content, you MUST also use analyze_ad_video (passing ad_id) or analyze_ad_image on the media returned by each ad.",
+  description=f"Search TikTok's public Ad Library (EU-delivered ads) for the ads an advertiser is running. advertiser_name (query and brand_name also accepted) is the name the advertiser registered with TikTok, often the legal or parent company ('Anysphere', not 'Cursor'). Matching is exact and case-sensitive, so it takes a list of up to {MAX_NAME_VARIANTS} likely variants (legal or parent company, consumer brand, capitalization), tried in order until one has ads (each name tried is at least one ScrapeCreators request); the result names the variant that matched. Advertiser names only: topic or keyword queries return nothing. Returns ad ids, run dates, spend/impression bands and media URLs. The result's changes block lists ads first shown in the last 7 days and, when the same advertiser was fetched 24h+ ago, which ads are new since then and how many dropped out. analyze_ad_video takes an ad_id from these results; analyze_ad_image takes a cover_images or image_urls entry.",
   annotations={
     "title": "Search TikTok Ads",
     "readOnlyHint": True,
@@ -57,7 +60,9 @@ AD_LIBRARY_URL = "https://library.tiktok.com/ads"
   }
 )
 def search_tiktok_ads(
-    query: str,
+    advertiser_name: Optional[Union[str, List[str]]] = None,
+    query: Optional[str] = None,
+    brand_name: Optional[str] = None,
     limit: Optional[int] = 50,
     cursor: Optional[str] = None
 ) -> Dict[str, Any]:
@@ -65,63 +70,89 @@ def search_tiktok_ads(
 
     TikTok's public Ad Library indexes advertisers by their registered business name,
     which is often not the consumer-facing brand name (e.g. Cursor is registered as
-    "Anysphere"). Matching is exact and case-sensitive, so try the legal entity name
-    if a brand name returns nothing.
+    "Anysphere"). Matching is exact and case-sensitive, so pass several likely variants
+    as a list; they are tried in order and the first with ads wins.
 
     Args:
-        query: Exact, case-sensitive registered advertiser name.
+        advertiser_name: Registered advertiser name, or a list of up to 4 variants, best guess first.
+        query: Alias for advertiser_name.
+        brand_name: Alias for advertiser_name.
         limit: Maximum number of ads to retrieve (default: 50). Results are paged automatically.
-        cursor: Pagination cursor from a previous response.
+        cursor: Pagination cursor from a previous response (one advertiser name only).
 
     Returns:
         A dictionary containing:
         - success: Boolean indicating if the ads were retrieved successfully
         - message: Status message describing the result
         - ads: List of ad objects with ad_id, name, dates, spend, impressions and media URLs
+        - matched_name: The variant that returned ads
+        - tried: The variants searched, in order
         - cursor: Pagination cursor for retrieving additional ads
         - has_more: Whether more ads are available beyond this page
         - total: Total ad count reported by TikTok, if provided
         - error: Error details if the retrieval failed
     """
-    if not query or not query.strip():
+    advertiser_name = advertiser_name or query or brand_name
+    if isinstance(advertiser_name, str) and advertiser_name.strip().startswith("["):
+        try:
+            advertiser_name = json.loads(advertiser_name)  # some hosts send the list as a JSON string
+        except ValueError:
+            pass
+    raw_names = [advertiser_name] if isinstance(advertiser_name, str) else (advertiser_name or [])
+    names = list(dict.fromkeys(n.strip() for n in raw_names if isinstance(n, str) and n.strip()))[:MAX_NAME_VARIANTS]
+    if not names or (cursor and len(names) > 1):
         return {
             "success": False,
-            "message": "Query must be provided and cannot be empty.",
+            "message": "advertiser_name must be provided and cannot be empty." if not names else
+                       "A cursor belongs to one advertiser: pass only the advertiser_name the previous result matched, with the cursor.",
             "ads": [],
             "cursor": None,
             "has_more": False,
-            "error": "Missing or empty query"
+            "error": "Missing or empty advertiser_name" if not names else "cursor with several names"
         }
 
     try:
         # Get API key first
         get_scrapecreators_api_key()
 
-        result = search_ads(query=query, limit=limit or 50, cursor=cursor)
-        ads = result.get('ads', [])
+        tried = []
+        for name in names:
+            tried.append(name)
+            result = search_ads(query=name, limit=limit or 50, cursor=cursor)
+            ads = result.get('ads', [])
+            if ads:
+                break
 
         if not ads:
             return {
                 "success": True,
                 "message": (
-                    f"No ads found for '{query}' in the TikTok Ad Library. "
-                    "TikTok indexes advertisers by their registered business name and matches exactly — "
-                    "try the legal entity name (e.g. 'Anysphere' for Cursor)."
+                    f"No ads found in the TikTok Ad Library for {', '.join(repr(n) for n in tried)}. "
+                    "TikTok indexes advertisers by their registered business name and matches exactly and case-sensitively; "
+                    "the library covers EU-delivered ads only. The legal or parent company name (e.g. 'Anysphere' for Cursor) "
+                    "is the usual registered name."
                 ),
                 "ads": [],
+                "tried": tried,
                 "cursor": None,
                 "has_more": False,
                 "error": None
             }
 
-        advertiser = result.get('advertiser_name') or query
+        advertiser = result.get('advertiser_name') or name
         # Continuation pages are part of an earlier fetch: diff only the first page of a search.
         changes = None if cursor else ad_history.changes(f"tiktok:{advertiser}:{limit}", ads)
+        more = ""
+        if result.get('has_more'):
+            more = (f" More ads available: cursor='{result['cursor']}' with advertiser_name='{name}' fetches the next batch."
+                    if result.get('cursor') else " More ads available: a higher limit returns them.")
         return {
             "success": True,
-            "message": f"Successfully retrieved {len(ads)} TikTok ads for '{advertiser}'.",
+            "message": f"Successfully retrieved {len(ads)} TikTok ads for '{advertiser}' (matched '{name}').{more}",
             "ads": ads,
             "changes": changes,
+            "matched_name": name,
+            "tried": tried,
             "cursor": result.get('cursor'),
             "has_more": result.get('has_more', False),
             "total": result.get('total'),
@@ -152,7 +183,7 @@ def search_tiktok_ads(
 
 
 @mcp.tool(
-  description="Get detailed information about a specific TikTok ad including the full creative, landing page, country targeting, engagement metrics and a fresh playable video URL. Use this with an ad_id from search_tiktok_ads. Essential for analyzing ad content and extracting media URLs for visual analysis.",
+  description="Get detailed information about a specific TikTok ad including the full creative, landing page, country targeting, engagement metrics and a fresh playable video URL. Takes an ad_id from search_tiktok_ads.",
   annotations={
     "title": "Get TikTok Ad Details",
     "readOnlyHint": True,
@@ -235,7 +266,7 @@ def get_tiktok_ad_details(ad_id: str) -> Dict[str, Any]:
 
 
 @mcp.tool(
-  description="Analyze a TikTok ad image (cover frame or static creative): returns the image itself so you can see it, plus a checklist (text, hooks, people, brand elements, composition, safe zones, colors). Pass one cover_images or image_urls entry from search_tiktok_ads. Downloads are cached locally.",
+  description="Analyze a TikTok ad image (cover frame or static creative): returns the image itself so you can see it, plus a checklist (text, hooks, people, brand elements, composition, safe zones, colors). Takes one cover_images or image_urls entry from search_tiktok_ads. Downloads are cached locally.",
   annotations={
     "title": "Analyze Ad Image Content",
     "readOnlyHint": True,
@@ -349,7 +380,7 @@ Extract ALL this information comprehensively. The presentation format (summary v
 
 
 @mcp.tool(
-  description="REQUIRED for checking media cache status and storage usage. Use this tool when users ask about cache statistics, storage space used by cached media (images and videos), or how many files have been analyzed and cached. Essential for cache management and monitoring.",
+  description="Returns media cache statistics: how many images and videos are cached, storage used, and how many files have cached analysis.",
   annotations={
     "title": "Get Media Cache Statistics",
     "readOnlyHint": True,
@@ -396,7 +427,7 @@ def get_cache_stats() -> Dict[str, Any]:
 
 
 @mcp.tool(
-  description="REQUIRED for finding previously analyzed ad media (images and videos) in cache. Use this tool when users want to search for cached media by brand name, find media with people, search by colors, or filter by media type. Essential for retrieving past analysis results without re-downloading media.",
+  description="Searches previously analyzed ad media (images and videos) in the local cache by brand name, people present, dominant color or media type. Returns past analysis results without re-downloading media.",
   annotations={
     "title": "Search Cached Media",
     "readOnlyHint": True,
@@ -482,7 +513,7 @@ def search_cached_media(
 
 
 @mcp.tool(
-  description="REQUIRED for cleaning up old cached media files (images and videos) and freeing disk space. Use this tool when users want to remove old cached media, clean up storage space, or when cache becomes too large. Essential for cache maintenance and storage management.",
+  description="Deletes cached media files (images and videos) older than max_age_days and reports the disk space freed.",
   annotations={
     "title": "Cleanup Media Cache",
     "readOnlyHint": False,
@@ -618,7 +649,7 @@ Provide detailed, factual observations that would help understand the video's ma
 
 
 @mcp.tool(
-  description="REQUIRED for analyzing video ads from TikTok. Downloads and analyzes ad videos using Gemini's video understanding to extract the hook, scene-by-scene storytelling, on-screen text, audio/voiceover, pacing and brand messaging. ALWAYS pass ad_id — TikTok CDN URLs are signed and expire within minutes, and ad_id lets the server fetch a fresh URL and cache results stably across sessions. Uses intelligent caching for efficiency.",
+  description="Analyzes a TikTok video ad with Gemini's video understanding: the hook, scene-by-scene storytelling, on-screen text, audio/voiceover, pacing and brand messaging. Takes ad_id (or media_url). TikTok CDN URLs expire within minutes; ad_id lets the server fetch a fresh URL and cache results stably across sessions.",
   annotations={
     "title": "Analyze Ad Video Content",
     "readOnlyHint": True,
@@ -825,7 +856,7 @@ def analyze_ad_video(ad_id: Optional[str] = None, media_url: Optional[str] = Non
 
 
 @mcp.tool(
-  description="Load a playbook: the step-by-step method for an ad research job (which tool calls, what to look for, output format). Call it BEFORE starting when the request matches a job, then follow it. Jobs:\n" + "\n".join(f"- {job}: {trigger}" for job, trigger in TRIGGERS.items()),
+  description="Returns a written method for one ad research job: the tool calls it uses, what to look for, and an output format. Optional reference; the same text is published as MCP prompts. Jobs:\n" + "\n".join(f"- {job}: {trigger}" for job, trigger in TRIGGERS.items()),
   annotations={
     "title": "Get Analysis Playbook",
     "readOnlyHint": True,
@@ -833,7 +864,7 @@ def analyze_ad_video(ad_id: Optional[str] = None, media_url: Optional[str] = Non
   }
 )
 def get_playbook(job: str) -> str:
-    """Return the playbook text for a job: script_writing, competitor_teardown, competitor_watch."""
+    """Return the playbook text for a job."""
     key = job.strip().lower().replace(" ", "_").replace("-", "_")
     if key not in PLAYBOOKS:
         return f"Unknown job '{job}'. Valid jobs: {', '.join(PLAYBOOKS)}."
