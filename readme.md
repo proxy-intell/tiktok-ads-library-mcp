@@ -12,7 +12,7 @@ This is a Model Context Protocol (MCP) server for the TikTok Ad Library.
 
 With this you can search TikTok's public ad library for any advertiser, see the creatives they're running and analyze their advertising. You can analyze ad images and cover frames, analyze video ads with scene-by-scene insights, compare advertisers' strategies, track what competitors launched since last week, and get insights into what's working in their campaigns.
 
-**New in v1.1:** "what changed since last fetch" on every advertiser search, three built-in research playbooks, images returned so the model actually sees them, retries on upstream errors, and video analysis on current Gemini models. See the [changelog](CHANGELOG.md).
+**New in v1.2:** search up to 4 advertiser name variants in one call (the result says which matched), and seven built-in research playbooks, up from three. See the [changelog](CHANGELOG.md).
 
 Here's an example of what you can do when it's connected to Claude.
 
@@ -41,7 +41,7 @@ Prefer to run it yourself? The full self-host setup is documented below.
 | Cost | Free for 20 credits a day; paid plans for more | ScrapeCreators credits (about $1.88 per 1,000 calls) plus Gemini usage for video |
 | API keys | None, sign in with OAuth | ScrapeCreators, plus Gemini for video |
 | What changed since last fetch | ✅ | ✅ |
-| Research playbooks (scripts, teardowns, weekly watch) | ✅ | ✅ |
+| Research playbooks (scripts, teardowns, weekly watch, audits, swipe files) | ✅ | ✅ |
 | Competitor discovery and competitive brief | ✅ | ❌ |
 | Inline ad carousel | ✅ | ❌ |
 | ChatGPT and claude.ai | ✅ (ChatGPT app and Claude connector) | ❌ (they need a public OAuth server) |
@@ -57,6 +57,10 @@ Need another platform? The other self-hosted servers: [Facebook](https://github.
 
 ```plaintext
 How many TikTok ads is 'Anysphere' running? What's their split across video and image?
+```
+
+```plaintext
+Find Cursor's TikTok ads. Try 'Anysphere', 'Anysphere Inc' and 'Cursor' in one search.
 ```
 
 ```plaintext
@@ -79,10 +83,18 @@ Pull Gymshark's TikTok ads. I'll ask again next week: tell me what's new then.
 
 ### Playbooks
 
-Your MCP client's prompt menu now lists three playbooks: `script_writing`, `competitor_teardown` and `competitor_watch`. Or just ask, and the model loads the right one with `get_playbook`:
+Your MCP client's prompt menu lists seven playbooks: `script_writing`, `competitor_teardown`, `competitor_watch`, `who_is_advertising`, `ad_audit`, `creative_refs` and `landing_teardown`. Or just ask, and the model loads the right one with `get_playbook`:
 
 ```plaintext
 Write me 3 TikTok scripts for my protein bars based on the longest-running video ads from 'Grenade' and 'MyProtein'.
+```
+
+```plaintext
+Audit 'Huel's TikTok ads against 'Grenade' and 'MyProtein' for a pitch call tomorrow.
+```
+
+```plaintext
+Which of these brands run TikTok ads in the EU? Gymshark, Oatly, Allbirds, Represent.
 ```
 
 ---
@@ -238,7 +250,7 @@ Every so often (the 25th call, then every 100th) a tool result includes a one-li
 
 This server connects to TikTok's public Ad Library:
 
-- **Advertiser names are legal entity names.** TikTok indexes advertisers by their registered business name, and matching is **exact and case-sensitive**. Search `Anysphere`, not `Cursor`. If a brand name returns nothing, try the legal entity behind it.
+- **Advertiser names are legal entity names.** TikTok indexes advertisers by their registered business name, and matching is **exact and case-sensitive**. Search `Anysphere`, not `Cursor`. `advertiser_name` takes a list of up to 4 variants (legal entity, brand, capitalization), tried in order until one has ads; the result says which matched.
 - **Video-first.** Most TikTok ads are video. `analyze_ad_video` is where the real signal is; `analyze_ad_image` mainly covers cover frames and the occasional static creative.
 - **Media URLs expire.** TikTok's CDN URLs are signed and go dead within minutes. Always pass `ad_id` to `analyze_ad_video` — the server then fetches a fresh URL itself and caches the result under the ad id, so repeat analysis of the same ad is free.
 - **Coverage is EU-weighted.** TikTok's public ad library is driven by EU transparency obligations, so delivery in EU markets is what's most reliably indexed.
@@ -249,11 +261,11 @@ This MCP server provides tools for interacting with TikTok Ad Library objects:
 
 | Tool Name                | Description                                                                                     |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `search_tiktok_ads`      | Searches the TikTok Ad Library by advertiser name, plus what changed since the last fetch         |
+| `search_tiktok_ads`      | Searches the TikTok Ad Library by advertiser name (or up to 4 variants), plus what changed since the last fetch |
 | `get_tiktok_ad_details`  | Gets full detail for a specific ad — landing page, country targeting, engagement, fresh video URL |
 | `analyze_ad_image`       | Returns the ad image to the model for visual analysis                                             |
 | `analyze_ad_video`       | Analyzes ad videos with Gemini (set `GEMINI_MODEL` to change the model)                           |
-| `get_playbook`           | **NEW** - Step-by-step method for a research job (also served as prompts)                         |
+| `get_playbook`           | Step-by-step method for a research job (also served as prompts)                                   |
 | `get_cache_stats`        | Gets statistics about cached media (images and videos) and storage usage                          |
 | `search_cached_media`    | Searches previously analyzed media by brand, colors, people, or media type                        |
 | `cleanup_media_cache`    | Cleans up old cached media files to free disk space                                               |

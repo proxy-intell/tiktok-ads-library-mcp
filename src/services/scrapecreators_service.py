@@ -180,7 +180,7 @@ def search_ads(query: str, limit: int = 50, cursor: Optional[str] = None) -> Dic
     pages = 0
 
     while pages < MAX_PAGES:
-        params = {"query": query.strip()}
+        params = {"advertiser_name": query.strip()}
         if cursor:
             params["cursor"] = cursor
 
@@ -202,14 +202,19 @@ def search_ads(query: str, limit: int = 50, cursor: Optional[str] = None) -> Dic
         total = content.get('total', total)
         ads.extend(parse_tiktok_ads(content.get('ads', [])))
 
-        cursor = content.get('cursor')
-        has_more = bool(content.get('has_more')) and bool(cursor)
+        next_cursor = content.get('cursor')
+        has_more = bool(content.get('has_more')) and bool(next_cursor)
+        if next_cursor == cursor:
+            has_more = False  # upstream cursor didn't advance: don't refetch the same page
+            break
+        cursor = next_cursor
         if len(ads) >= limit or not has_more:
             break
 
     if len(ads) > limit:
         ads = ads[:limit]
         has_more = True
+        cursor = None  # it points past the trimmed ads: a higher limit is the way back to them
 
     logger.info(f"Retrieved {len(ads)} TikTok ads for '{query}' across {pages} page(s)")
     return {
