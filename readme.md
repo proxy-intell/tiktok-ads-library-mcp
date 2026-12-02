@@ -8,9 +8,16 @@
 > [!WARNING]
 > This repo is the open-source, self-hosted TikTok server, for personal use and tinkering. It covers one platform, you pay ScrapeCreators for every call (about $1.88 per 1,000 after 100 free credits), and it doesn't get every feature hosted Proxy has. For client work or a team, [use hosted Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
 
-This is a Model Context Protocol (MCP) server for the TikTok Ad Library.
+**TikTok Ads Library MCP** is an open-source [Model Context Protocol](https://modelcontextprotocol.io) server that connects Claude, Cursor and other AI assistants to the **TikTok Ad Library**, TikTok's public library of ads shown in the EU under the Digital Services Act. Look up any advertiser's TikTok ads, get the landing page, country targeting and engagement for each, and have your AI break down the video hooks, scripts and pacing. A self-hosted alternative to paid TikTok ad spy tools, built for creative research inside your AI chat.
 
-With this you can search TikTok's public ad library for any advertiser, see the creatives they're running and analyze their advertising. You can analyze ad images and cover frames, analyze video ads with scene-by-scene insights, compare advertisers' strategies, track what competitors launched since last week, and get insights into what's working in their campaigns.
+### What you can do
+
+- **See any advertiser's TikTok ads:** search by registered advertiser name, with up to 4 name variants in one call (`["Anysphere", "Cursor"]`), and the result says which matched.
+- **Get ad details:** landing page, country targeting, engagement and a fresh playable video URL per ad.
+- **Break down video ads:** hook, scene-by-scene storytelling, on-screen text, voiceover and pacing, via Gemini.
+- **Analyze cover frames and static ads:** your AI sees the image itself, with a checklist including TikTok safe zones.
+- **Track competitors:** search an advertiser again a day or more later and see which ads are new and how many stopped.
+- **Run a research playbook:** TikTok ad scripts and hooks, competitor teardowns, weekly competitor watch, prospect lists, ad audits, swipe files and landing pages.
 
 **New in v1.2:** search up to 4 advertiser name variants in one call (the result says which matched), and seven built-in research playbooks, up from three. See the [changelog](CHANGELOG.md).
 
@@ -335,6 +342,9 @@ No. TikTok's public ad library holds ads shown in the EU (under the Digital Serv
 
 **Can I find trending organic TikTok videos, not just ads?**
 Not with this server. [Hosted Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) searches organic TikTok and Instagram videos by keyword or hashtag, and pulls any creator's recent posts with a median-plays baseline, for hook and trend research.
+
+**Can I search TikTok ads by keyword or topic?**
+No. TikTok's Ad Library is searched by advertiser name only. To find advertiser names for a niche, use keyword search in the [Facebook Ads Library MCP](https://github.com/proxy-intell/facebook-ads-library-mcp), or competitor search in [hosted Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
 
 **Should I self-host or use the hosted version?**
 Use the [hosted version](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) if you just want fast, reliable access to TikTok Ad Library data with zero maintenance — this fits most users. Self-host only if you want to modify or extend the server code yourself.
