@@ -3,7 +3,7 @@
 # TikTok Ads Library MCP Server
 
 > [!TIP]
-> **[Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) (useproxy.dev) is the free hosted version of this server.** One connection gives ChatGPT, Claude, Cursor and any MCP client live ads from the Meta, Google, LinkedIn and TikTok (EU) ad libraries, with no API keys and 20 free credits a day. **[Use it in 2 minutes →](https://useproxy.dev/me/selfhost-tiktok?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp)**
+> **[Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) (useproxy.dev) is the free hosted version of this server.** One connection gives ChatGPT, Claude, Cursor and any MCP client live ads from the Meta, Google, LinkedIn and TikTok (EU) ad libraries plus trending organic TikTok and Instagram videos, with no API keys and 20 free credits a day. **[Use it in 2 minutes →](https://useproxy.dev/me/selfhost-tiktok?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp)**
 
 > [!WARNING]
 > This repo is the open-source, self-hosted TikTok server, for personal use and tinkering. It covers one platform, you pay ScrapeCreators for every call (about $1.88 per 1,000 after 100 free credits), and it doesn't get every feature hosted Proxy has. For client work or a team, [use hosted Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
@@ -41,9 +41,11 @@ Prefer to run it yourself? The full self-host setup is documented below.
 | Cost | Free for 20 credits a day; paid plans for more | ScrapeCreators credits (about $1.88 per 1,000 calls) plus Gemini usage for video |
 | API keys | None, sign in with OAuth | ScrapeCreators, plus Gemini for video |
 | What changed since last fetch | ✅ | ✅ |
-| Research playbooks (scripts, teardowns, weekly watch, audits, swipe files) | ✅ | ✅ |
+| Research playbooks (scripts, teardowns, weekly watch, audits, swipe files) | ✅ 12 | ✅ 7 |
 | Competitor discovery and competitive brief | ✅ | ❌ |
 | Inline ad carousel | ✅ | ❌ |
+| Organic TikTok and Instagram video search (trends, hooks, creator baselines) | ✅ | ❌ |
+| Creative downloads and shareable ad pages | ✅ | ❌ |
 | ChatGPT and claude.ai | ✅ (ChatGPT app and Claude connector) | ❌ (they need a public OAuth server) |
 | Claude Desktop, Claude Code, Cursor | ✅ | ✅ |
 | Setup and updates | None, managed for you | Python or Docker; `git pull` for updates |
@@ -327,6 +329,12 @@ The hosted version works with ChatGPT, Claude (desktop, web and mobile), Cursor,
 
 **Is there a free version?**
 Yes — the [hosted version from Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) offers a free tier so you can start analyzing ads without any setup.
+
+**Does the TikTok Ad Library cover US ads?**
+No. TikTok's public ad library holds ads shown in the EU (under the Digital Services Act). Global brands that advertise in Europe are in it; US-only campaigns are not.
+
+**Can I find trending organic TikTok videos, not just ads?**
+Not with this server. [Hosted Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) searches organic TikTok and Instagram videos by keyword or hashtag, and pulls any creator's recent posts with a median-plays baseline, for hook and trend research.
 
 **Should I self-host or use the hosted version?**
 Use the [hosted version](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) if you just want fast, reliable access to TikTok Ad Library data with zero maintenance — this fits most users. Self-host only if you want to modify or extend the server code yourself.
