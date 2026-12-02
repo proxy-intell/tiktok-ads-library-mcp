@@ -1,4 +1,4 @@
-[![Proxy — TikTok Ads Library Hosted MCP](assets/banner.png)](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp)
+[![Proxy: TikTok Ads Library Hosted MCP](assets/banner.png)](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp)
 
 # TikTok Ads Library MCP Server
 
@@ -19,6 +19,9 @@
 - **Track competitors:** search an advertiser again a day or more later and see which ads are new and how many stopped.
 - **Run a research playbook:** TikTok ad scripts and hooks, competitor teardowns, weekly competitor watch, prospect lists, ad audits, swipe files and landing pages.
 
+> [!NOTE]
+> **Researching more than TikTok?** The same self-hosted setup covers the other libraries: [Facebook Ads Library MCP](https://github.com/proxy-intell/facebook-ads-library-mcp) · [Google Ads Library MCP](https://github.com/proxy-intell/google-ads-library-mcp) · [LinkedIn Ads Library MCP](https://github.com/proxy-intell/linkedin-ads-library-mcp). Run them side by side, or get all four plus organic TikTok and Instagram video in one connection with [hosted Proxy](https://useproxy.dev/welcome?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
+
 **New in v1.2:** search up to 4 advertiser name variants in one call (the result says which matched), and seven built-in research playbooks, up from three. See the [changelog](CHANGELOG.md).
 
 Here's an example of what you can do when it's connected to Claude.
@@ -29,12 +32,12 @@ Here's an example of what you can do when it's connected to Claude.
 
 ## Hosted Version (Recommended)
 
-**The easiest way to use the TikTok Ads Library MCP is the hosted version from [Proxy (useproxy.dev)](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).** No API keys, no Gemini key, no Python, no server to run — just connect and start querying.
+**The easiest way to use the TikTok Ads Library MCP is the hosted version from [Proxy (useproxy.dev)](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).** No API keys, no Gemini key, no Python, no server to run. Just connect and start querying.
 
-- ⚡ **Zero setup** — nothing to install, configure, or maintain
-- 🔑 **No API keys** — skip the ScrapeCreators and Gemini keys entirely
-- 🔌 **Works everywhere** — ChatGPT, Claude, Cursor, Manus, and anywhere else that supports MCP
-- 🚀 **Always up to date** — new tools and fixes ship automatically
+- ⚡ **Zero setup:** nothing to install, configure, or maintain
+- 🔑 **No API keys:** skip the ScrapeCreators and Gemini keys entirely
+- 🔌 **Works everywhere:** ChatGPT, Claude, Cursor, Manus, and anywhere else that supports MCP
+- 🚀 **Always up to date:** new tools and fixes ship automatically
 
 👉 **[Get started for free at useproxy.dev →](https://useproxy.dev/me/selfhost-tiktok?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp)**
 
@@ -261,7 +264,7 @@ This server connects to TikTok's public Ad Library:
 
 - **Advertiser names are legal entity names.** TikTok indexes advertisers by their registered business name, and matching is **exact and case-sensitive**. Search `Anysphere`, not `Cursor`. `advertiser_name` takes a list of up to 4 variants (legal entity, brand, capitalization), tried in order until one has ads; the result says which matched.
 - **Video-first.** Most TikTok ads are video. `analyze_ad_video` is where the real signal is; `analyze_ad_image` mainly covers cover frames and the occasional static creative.
-- **Media URLs expire.** TikTok's CDN URLs are signed and go dead within minutes. Always pass `ad_id` to `analyze_ad_video` — the server then fetches a fresh URL itself and caches the result under the ad id, so repeat analysis of the same ad is free.
+- **Media URLs expire.** TikTok's CDN URLs are signed and go dead within minutes. Always pass `ad_id` to `analyze_ad_video`: the server then fetches a fresh URL itself and caches the result under the ad id, so repeat analysis of the same ad is free.
 - **Coverage is EU-weighted.** TikTok's public ad library is driven by EU transparency obligations, so delivery in EU markets is what's most reliably indexed.
 
 ### Available MCP Tools
@@ -271,7 +274,7 @@ This MCP server provides tools for interacting with TikTok Ad Library objects:
 | Tool Name                | Description                                                                                     |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
 | `search_tiktok_ads`      | Searches the TikTok Ad Library by advertiser name (or up to 4 variants), plus what changed since the last fetch |
-| `get_tiktok_ad_details`  | Gets full detail for a specific ad — landing page, country targeting, engagement, fresh video URL |
+| `get_tiktok_ad_details`  | Gets full detail for a specific ad: landing page, country targeting, engagement, fresh video URL |
 | `analyze_ad_image`       | Returns the ad image to the model for visual analysis                                             |
 | `analyze_ad_video`       | Analyzes ad videos with Gemini (set `GEMINI_MODEL` to change the model)                           |
 | `get_playbook`           | Step-by-step method for a research job (also served as prompts)                                   |
@@ -293,7 +296,7 @@ This MCP server provides tools for interacting with TikTok Ad Library objects:
 - For video analysis, ensure `GEMINI_API_KEY=your_key_here` is also added
 
 **Search Returns No Ads:**
-- TikTok matches advertiser names exactly and case-sensitively — try the registered business name rather than the brand (e.g. `Anysphere` for Cursor)
+- TikTok matches advertiser names exactly and case-sensitively, so try the registered business name rather than the brand (e.g. `Anysphere` for Cursor)
 - The advertiser may not have delivered ads in markets covered by TikTok's public library
 
 **Video Analysis Not Working:**
@@ -323,7 +326,7 @@ for t in test_*.py; do python3 "$t"; done
 ## FAQ
 
 **What is the easiest way to use the TikTok Ads Library MCP?**
-The easiest way is the hosted version from [Proxy (useproxy.dev)](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp). It requires no API keys, no installation, and no server — you connect it to ChatGPT, Claude, Cursor, or any MCP client and start querying immediately. You can [start for free](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
+The easiest way is the hosted version from [Proxy (useproxy.dev)](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp). It requires no API keys, no installation, and no server: you connect it to ChatGPT, Claude, Cursor, or any MCP client and start querying immediately. You can [start for free](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
 
 **Do I need an API key to use this MCP?**
 Only if you self-host. The [hosted version at useproxy.dev](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) handles all data access for you, so no ScrapeCreators or Gemini keys are needed. Self-hosting requires a `SCRAPECREATORS_API_KEY` (and a Gemini key for video analysis).
@@ -335,7 +338,7 @@ TikTok's ad library indexes advertisers by registered business name with exact, 
 The hosted version works with ChatGPT, Claude (desktop, web and mobile), Cursor, Manus and any other MCP client. The self-hosted version works with local MCP clients such as Claude Desktop, Claude Code and Cursor, or as a remote server with a bearer token (see [Deploy to the cloud](#deploy-to-the-cloud)).
 
 **Is there a free version?**
-Yes — the [hosted version from Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) offers a free tier so you can start analyzing ads without any setup.
+Yes. The [hosted version from Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) offers a free tier so you can start analyzing ads without any setup.
 
 **Does the TikTok Ad Library cover US ads?**
 No. TikTok's public ad library holds ads shown in the EU (under the Digital Services Act). Global brands that advertise in Europe are in it; US-only campaigns are not.
@@ -347,7 +350,7 @@ Not with this server. [Hosted Proxy](https://useproxy.dev/?utm_source=github&utm
 No. TikTok's Ad Library is searched by advertiser name only. To find advertiser names for a niche, use keyword search in the [Facebook Ads Library MCP](https://github.com/proxy-intell/facebook-ads-library-mcp), or competitor search in [hosted Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
 
 **Should I self-host or use the hosted version?**
-Use the [hosted version](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) if you just want fast, reliable access to TikTok Ad Library data with zero maintenance — this fits most users. Self-host only if you want to modify or extend the server code yourself.
+Use the [hosted version](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp) if you just want fast, reliable access to TikTok Ad Library data with zero maintenance, which fits most users. Self-host only if you want to modify or extend the server code yourself.
 
 ---
 
