@@ -407,3 +407,5 @@ This project is licensed under the MIT License.
 ---
 
 Made with ❤️ by the team at [Proxy](https://useproxy.dev/?utm_source=github&utm_medium=readme&utm_campaign=tiktok-ads-library-mcp).
+
+[![Tiktok Ads Library MCP on mcprush](https://mcprush.com/badge/tiktok-ads-library-mcp/score.svg?theme=light)](https://mcprush.com/to/tiktok-ads-library-mcp?ref=badge)
